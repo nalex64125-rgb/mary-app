@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mary - Agente Virtual de Ventas</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; text-align: center; background: #f8f9fc; color: #222; }
+    h1 { margin-bottom: 10px; }
+    #chat { border: 1px solid #ccc; border-radius: 10px; padding: 15px; height: 320px; overflow-y: auto; margin-bottom: 15px; background: #fff; text-align: left; }
+    .mary { color: #1a73e8; margin: 8px 0; }
+    .user { color: #0f9d58; margin: 8px 0; }
+    .message { padding: 10px 12px; border-radius: 8px; display: inline-block; max-width: 85%; }
+    .mary .message { background: #e7f0fd; }
+    .user .message { background: #e8f5e9; }
+    .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
+    input[type="text"] { width: 320px; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 12px 24px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; }
+    button#talkBtn { background: #1a73e8; color: #fff; }
+    button#sendBtn { background: #0f9d58; color: #fff; }
+    .product-card { display: inline-block; text-align: left; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; padding: 16px; width: 380px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .product-card h2 { margin: 0 0 8px; }
+    .product-card p { margin: 6px 0; color: #555; }
+    .product-card .price { font-size: 22px; font-weight: bold; color: #111; }
+  </style>
+</head>
+<body>
+  <h1>Mary - Agente Virtual de Ventas</h1>
+  <div class="product-card">
+    <h2>Oferta especial</h2>
+    <p>Asesoría comercial personalizada + demo rápida para tu negocio.</p>
+    <p class="price">$49</p>
+    <p>Entrega inmediata, soporte incluido y opción de pago digital.</p>
+  </div>
+  <div id="chat"></div>
+  <div class="controls">
+    <input id="textInput" type="text" placeholder="Escribe tu pregunta de ventas..." />
+    <button id="sendBtn">Enviar</button>
+    <button id="talkBtn">Hablar</button>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const talkBtn = document.getElementById('talkBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const textInput = document.getElementById('textInput');
+    let recognition;
+    let recognizing = false;
+
+    function maryResponse(text) {
+      const phrase = text.toLowerCase();
+      if (phrase.includes('hola') || phrase.includes('buenos')) {
+        return '¡Hola! Soy Mary, tu agente de ventas. Te ayudo a elegir el mejor producto para tu negocio.';
+      }
+      if (phrase.includes('qué vendes') || phrase.includes('producto') || phrase.includes('oferta')) {
+        return 'Ofrezco asesoría comercial personalizada, demo inmediata y un paquete inicial de 30 días. Precio de lanzamiento: $49.';
+      }
+      if (phrase.includes('precio') || phrase.includes('cuesta') || phrase.includes('valor')) {
+        return 'El precio actual es $49 por el paquete completo. Incluye seguimiento y soporte por correo y chat.';
+      }
+      if (phrase.includes('comprar') || phrase.includes('quiero') || phrase.includes('interesado')) {
+        return 'Perfecto. Para cerrar la venta, dime tu nombre y el mejor canal para contactarte: WhatsApp, correo o llamada.';
+      }
+      if (phrase.includes('envío') || phrase.includes('entrega') || phrase.includes('disponible')) {
+        return 'Todo está disponible ahora mismo. Recibirás la información y la propuesta en menos de 1 hora.';
+      }
+      if (phrase.includes('gracias') || phrase.includes('perfecto')) {
+        return 'Gracias a ti. Estoy aquí para ayudarte con cualquier duda de ventas o producto.';
+      }
+      return 'No entendí exactamente tu pregunta de ventas. Puedes preguntar: "¿qué vendes?", "precio" o "quiero comprar".';
+    }
+
+    function addMsg(text, sender) {
+      const wrapper = document.createElement('div');
+      wrapper.className = sender;
+      const bubble = document.createElement('div');
+      bubble.className = 'message';
+      bubble.innerText = text;
+      wrapper.appendChild(bubble);
+      chat.appendChild(wrapper);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function speak(text) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES';
+      speechSynthesis.speak(u);
+      addMsg(text, 'mary');
+    }
+
+    function sendText() {
+      const text = textInput.value.trim();
+      if (!text) return;
+      addMsg(text, 'user');
+      textInput.value = '';
+      const response = maryResponse(text);
+      speak(response);
+    }
+
+    function startRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        addMsg('Tu navegador no soporta reconocimiento de voz.', 'mary');
+        return;
+      }
+      if (!recognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'es-ES';
+        recognition.interimResults = false;
+      }
+      recognition.start();
+      recognizing = true;
+      talkBtn.innerText = 'Escuchando... (clic para cancelar)';
+
+      recognition.onresult = function(event) {
+        recognizing = false;
+        const text = event.results[0][0].transcript;
+        addMsg(text, 'user');
+        const response = maryResponse(text);
+        speak(response);
+        talkBtn.innerText = 'Hablar';
+      };
+      recognition.onerror = function() {
+        recognizing = false;
+        talkBtn.innerText = 'Hablar';
+        addMsg('No pude escucharte claramente. Intenta escribir o usar el micrófono de nuevo.', 'mary');
+      };
+      recognition.onend = function() {
+        recognizing = false;
+        talkBtn.innerText = 'Hablar';
+      };
+    }
+
+    talkBtn.onclick = function() {
+      if (recognizing) {
+        recognition.stop();
+      } else {
+        startRecognition();
+      }
+    };
+
+    sendBtn.onclick = sendText;
+    textInput.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        sendText();
+      }
+    });
+
+    window.onload = function() {
+      addMsg('¡Hola! Soy Mary, tu agente de ventas. Escribe o habla para comenzar.', 'mary');
+    };
+  </script>
+</body>
+</html>

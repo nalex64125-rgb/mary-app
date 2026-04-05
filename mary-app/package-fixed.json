@@ -1,0 +1,9 @@
+{
+  "name": "mary-app",
+  "version": "1.0.0",
+  "description": "Mary - Agente Virtual",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron ."
+  }
+}

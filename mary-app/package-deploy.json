@@ -1,0 +1,8 @@
+{
+  "name": "mary-app",
+  "version": "1.0.0",
+  "description": "Mary - Agente Virtual de Ventas",
+  "scripts": {
+    "web": "node server.js"
+  }
+}

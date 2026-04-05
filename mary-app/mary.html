@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mary - Agente Virtual de Ventas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef2ff;
+      --card: #ffffff;
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #4338ca;
+      --accent: #14b8a6;
+      --shadow: 0 24px 80px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, rgba(67, 56, 202, 0.18), transparent 28%),
+                  radial-gradient(circle at bottom right, rgba(20, 184, 166, 0.12), transparent 25%),
+                  var(--bg);
+      color: var(--text);
+    }
+
+    .page {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 24px;
+      margin-bottom: 22px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(14px);
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .topbar nav {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .topbar a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 700;
+      transition: color 0.2s ease;
+    }
+
+    .topbar a:hover {
+      color: var(--primary);
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeIn 0.75s ease forwards;
+    }
+
+    .hero, .overview-card, .chat-card {
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeIn 0.75s ease forwards;
+    }
+
+    .hero { animation-delay: 0.1s; }
+    .overview-card { animation-delay: 0.18s; }
+    .chat-card { animation-delay: 0.26s; }
+
+    @keyframes fadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .hero-title {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-title h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 4vw, 3.6rem);
+      line-height: 1.02;
+    }
+
+    .hero-title p {
+      margin: 0;
+      max-width: 560px;
+      font-size: 1.05rem;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.8rem 1rem;
+      border-radius: 999px;
+      background: rgba(67, 56, 202, 0.12);
+      color: var(--primary);
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    .overview-card,
+    .chat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .overview-card h2,
+    .chat-header h2 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .store-item {
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .store-item strong {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    .store-item span {
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .chat-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    #chat {
+      min-height: 360px;
+      max-height: 560px;
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 24px;
+      background: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-bubble {
+      display: inline-flex;
+      max-width: 80%;
+      padding: 14px 18px;
+      border-radius: 24px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .mary .chat-bubble {
+      align-self: flex-start;
+      background: #eef2ff;
+      color: #0f172a;
+      border-bottom-left-radius: 6px;
+    }
+
+    .user .chat-bubble {
+      align-self: flex-end;
+      background: #dcfce7;
+      color: #0f172a;
+      border-bottom-right-radius: 6px;
+    }
+
+    .chat-footer {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .chat-footer input {
+      width: 100%;
+      padding: 16px 20px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 18px;
+      background: #fff;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .chat-footer input::placeholder {
+      color: #94a3b8;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 18px;
+      padding: 0 22px;
+      min-height: 52px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4338ca, #6366f1);
+      color: #fff;
+      box-shadow: 0 18px 40px rgba(67, 56, 202, 0.18);
+    }
+
+    .btn-voice {
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.96rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .chat-footer { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+      .chat-footer button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar fade-in">
+      <h2>Mary - Agente Virtual de Ventas</h2>
+      <nav>
+        <a href="#chat">Chat</a>
+        <a href="#store">Tienda</a>
+        <a href="#contact">Contacto</a>
+      </nav>
+    </div>
+
+    <section class="hero fade-in">
+      <div class="hero-title">
+        <span class="badge">Agente de ventas</span>
+        <h1>Mary, la asistente virtual que vende por ti</h1>
+        <p>Responde preguntas de clientes, da información de tu tienda y guía a los interesados usando voz y texto.</p>
+      </div>
+      <div class="overview-card" id="store">
+        <h2>Datos de tu tienda</h2>
+        <div class="store-grid">
+          <div class="store-item"><strong id="store-name"></strong><span>Nombre</span></div>
+          <div class="store-item"><strong id="store-address"></strong><span>Dirección</span></div>
+          <div class="store-item"><strong id="store-phone"></strong><span>Teléfono</span></div>
+          <div class="store-item"><strong id="store-hours"></strong><span>Horario</span></div>
+          <div class="store-item" style="grid-column: span 2;"><strong id="store-offer"></strong><span>Oferta principal</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chat-card">
+      <div class="chat-header">
+        <div>
+          <h2>Chat con Mary</h2>
+          <p>Escribe o habla para atender a los clientes de tu tienda.</p>
+        </div>
+      </div>
+
+      <div id="chat"></div>
+
+      <div class="chat-footer">
+        <input id="textInput" type="text" placeholder="Escribe tu pregunta aquí..." autocomplete="off" />
+        <button id="sendBtn" class="btn btn-primary">Enviar</button>
+        <button id="talkBtn" class="btn btn-voice">🎙 Hablar</button>
+      </div>
+    </section>
+
+    <div class="footer-note" id="contact">Puedes preguntar «¿dónde están?», «¿cuál es el precio?» o «quiero comprar».</div>
+  </div>
+
+  <script>
+    const storeData = {
+      name: 'Mi Tienda Ejemplo',
+      address: 'Calle Principal 123, Ciudad',
+      phone: '+52 55 1234 5678',
+      whatsapp: '+52 55 1234 5678',
+      hours: 'Lun-Vie 9:00 - 18:00',
+      offer: 'Entrega rápida, asesoría gratuita y soporte por WhatsApp.',
+      productSummary: 'Vendemos soluciones de marketing digital y capacitación para ventas.'
+    };
+
+    const chat = document.getElementById('chat');
+    const talkBtn = document.getElementById('talkBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const textInput = document.getElementById('textInput');
+    const storeNameEl = document.getElementById('store-name');
+    const storeAddressEl = document.getElementById('store-address');
+    const storePhoneEl = document.getElementById('store-phone');
+    const storeHoursEl = document.getElementById('store-hours');
+    const storeOfferEl = document.getElementById('store-offer');
+    let recognition;
+    let recognizing = false;
+
+    storeNameEl.textContent = storeData.name;
+    storeAddressEl.textContent = storeData.address;
+    storePhoneEl.textContent = storeData.phone;
+    storeHoursEl.textContent = storeData.hours;
+    storeOfferEl.textContent = storeData.offer;
+
+    function maryResponse(text) {
+      const phrase = text.toLowerCase();
+      if (phrase.includes('hola') || phrase.includes('buenos')) {
+        return `¡Hola! Soy Mary, tu agente de ventas. Esta es la tienda ${storeData.name}. ¿En qué puedo ayudarte?`;
+      }
+      if (phrase.includes('tienda') || phrase.includes('dónde') || phrase.includes('ubicación') || phrase.includes('dirección')) {
+        return `Estamos en ${storeData.address}. Nuestro horario es ${storeData.hours}. Puedes contactarnos al ${storeData.phone}.`;
+      }
+      if (phrase.includes('teléfono') || phrase.includes('whatsapp') || phrase.includes('contacto')) {
+        return `Puedes llamarnos o escribir por WhatsApp al ${storeData.whatsapp}. Estaremos encantados de ayudarte.`;
+      }
+      if (phrase.includes('horario') || phrase.includes('abre') || phrase.includes('cierra')) {
+        return `Nuestro horario es ${storeData.hours}. Si quieres, puedo anotar tu consulta y contactarte en ese horario.`;
+      }
+      if (phrase.includes('oferta') || phrase.includes('producto') || phrase.includes('ventas')) {
+        return `${storeData.productSummary} ${storeData.offer}`;
+      }
+      if (phrase.includes('precio') || phrase.includes('cuesta') || phrase.includes('valor')) {
+        return `Nuestros precios varían según el producto o servicio. Dime qué tipo de solución buscas y te daré un precio estimado.`;
+      }
+      if (phrase.includes('quiero comprar') || phrase.includes('interesado')) {
+        return `Excelente. Para procesar tu pedido necesito tu nombre y tu canal preferido para contactarte: WhatsApp, correo o llamada.`;
+      }
+      return 'Lo siento, no entendí. Pregunta por la tienda, el horario, el teléfono o la oferta y te responderé con la información de tu negocio.';
+    }
+
+    function addMsg(text, sender) {
+      const wrapper = document.createElement('div');
+      wrapper.className = sender;
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      bubble.innerText = text;
+      wrapper.appendChild(bubble);
+      chat.appendChild(wrapper);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function speak(text) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-ES';
+      speechSynthesis.speak(utterance);
+      addMsg(text, 'mary');
+    }
+
+    function sendText() {
+      const text = textInput.value.trim();
+      if (!text) return;
+      addMsg(text, 'user');
+      textInput.value = '';
+      const response = maryResponse(text);
+      speak(response);
+    }
+
+    function startRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        addMsg('Tu navegador no soporta reconocimiento de voz.', 'mary');
+        return;
+      }
+      if (!recognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'es-ES';
+        recognition.interimResults = false;
+      }
+      recognition.start();
+      recognizing = true;
+      talkBtn.textContent = 'Escuchando... (clic para cancelar)';
+
+      recognition.onresult = function(event) {
+        recognizing = false;
+        const text = event.results[0][0].transcript;
+        addMsg(text, 'user');
+        const response = maryResponse(text);
+        speak(response);
+        talkBtn.textContent = '🎙 Hablar';
+      };
+
+      recognition.onerror = function() {
+        recognizing = false;
+        talkBtn.textContent = '🎙 Hablar';
+      };
+
+      recognition.onend = function() {
+        recognizing = false;
+        talkBtn.textContent = '🎙 Hablar';
+      };
+    }
+
+    talkBtn.onclick = function() {
+      if (recognizing) {
+        recognition.stop();
+      } else {
+        startRecognition();
+      }
+    };
+
+    sendBtn.onclick = sendText;
+    textInput.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') sendText();
+    });
+
+    window.addEventListener('load', function() {
+      addMsg('¡Hola! Soy Mary. Pregunta por tu tienda, horario, teléfono o la oferta de productos.', 'mary');
+    });
+  </script>
+</body>
+</html>
